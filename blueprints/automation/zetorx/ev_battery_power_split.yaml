@@ -1,0 +1,230 @@
+blueprint:
+  name: EV smart charging – split power between home battery and EV (off-peak)
+  description: >
+    Advanced, optional. When the home battery charges from the grid in the off-peak window and the car
+    is charging at the same time, the main breaker limit of the SolaX charger may stop the car.
+    With "Split power home battery + EV" ON, the home battery gets only the current it needs to reach
+    its target by the end of the off-peak window (+15 % reserve, min. current), the rest goes to the car.
+    Otherwise the battery charge current is set back to maximum.
+    The only automation that writes the inverter "battery charge max current".
+    The switch turns itself off when the car is unplugged (2 min) or reaches its limit.
+    With "EV charging – control by HA (live)" OFF it only writes input_text.ev_split_reason.
+    https://github.com/HonzaZerak/solax-ev-charger-solar-home-assistant
+  domain: automation
+  source_url: https://github.com/HonzaZerak/solax-ev-charger-solar-home-assistant/blob/main/blueprints/automation/zetorx/ev_battery_power_split.yaml
+  input:
+    battery_max_current:
+      name: Inverter battery charge max current (number)
+      description: "solax_modbus: number …_battery_charge_max_current"
+      selector:
+        entity:
+          domain: number
+    max_current:
+      name: Normal (maximum) battery charge current
+      default: 25
+      selector:
+        number:
+          min: 1
+          max: 100
+          unit_of_measurement: A
+    min_current:
+      name: Minimum battery charge current while splitting
+      default: 6
+      selector:
+        number:
+          min: 1
+          max: 50
+          unit_of_measurement: A
+    home_battery_soc:
+      name: Home battery SoC (%)
+      selector:
+        entity:
+          domain: sensor
+    home_battery_kwh:
+      name: Home battery usable capacity (kWh)
+      default: 11.5
+      selector:
+        number:
+          min: 1
+          max: 100
+          step: 0.1
+          unit_of_measurement: kWh
+    battery_voltage:
+      name: Battery voltage sensor (optional)
+      description: Empty, or a reading below half of the nominal voltage (some inverters report 0 V when idle) = the nominal voltage below is used.
+      default: ""
+      selector:
+        entity:
+          domain: sensor
+    nominal_voltage:
+      name: Nominal battery voltage
+      default: 250
+      selector:
+        number:
+          min: 40
+          max: 800
+          unit_of_measurement: V
+    battery_target:
+      name: Home battery target SoC in off-peak (%)
+      default: 100
+      selector:
+        number:
+          min: 10
+          max: 100
+          unit_of_measurement: "%"
+    battery_target_entity:
+      name: Home battery target from an entity (optional)
+      description: e.g. your own input_number with a winter / summer target – overrides the fixed value.
+      default: ""
+      selector:
+        entity:
+          domain:
+            - input_number
+            - number
+            - sensor
+    grid_charging:
+      name: Battery is charging from the grid (entity)
+      description: binary_sensor / input_boolean that is ON while the inverter charges the battery from the grid (or simply your off-peak entity).
+      selector:
+        entity:
+          domain:
+            - binary_sensor
+            - input_boolean
+            - switch
+            - schedule
+    night_end:
+      name: Night off-peak ends at
+      default: "05:15:00"
+      selector:
+        time:
+    day_end:
+      name: Daytime off-peak ends at
+      description: If you have no daytime off-peak window, set the same time as the night end.
+      default: "16:15:00"
+      selector:
+        time:
+    charger_run_mode:
+      name: Charger run mode (sensor …_run_mode)
+      selector:
+        entity:
+          domain: sensor
+    car_soc:
+      name: Car battery SoC (optional)
+      default: ""
+      selector:
+        entity:
+          domain: sensor
+    car_limit:
+      name: Car charge limit (optional)
+      default: ""
+      selector:
+        entity:
+          domain: number
+
+variables:
+  battery_max_current: !input battery_max_current
+  max_current: !input max_current
+  min_current: !input min_current
+  home_battery_soc: !input home_battery_soc
+  home_battery_kwh: !input home_battery_kwh
+  battery_voltage: !input battery_voltage
+  nominal_voltage: !input nominal_voltage
+  battery_target: !input battery_target
+  battery_target_entity: !input battery_target_entity
+  grid_charging: !input grid_charging
+  night_end: !input night_end
+  day_end: !input day_end
+  charger_run_mode: !input charger_run_mode
+  car_soc: !input car_soc
+  car_limit: !input car_limit
+
+triggers:
+  - trigger: time_pattern
+    minutes: /1
+    id: minute
+  - trigger: state
+    entity_id: input_boolean.ev_split_power
+    id: change
+  - trigger: state
+    entity_id: !input grid_charging
+    id: change
+  - trigger: state
+    entity_id: !input charger_run_mode
+    id: change
+  - trigger: state
+    entity_id: !input charger_run_mode
+    to: Available
+    for:
+      minutes: 2
+    id: unplugged
+  - trigger: homeassistant
+    event: start
+    id: start
+
+actions:
+  - variables:
+      soc_car: "{{ states(car_soc) | float(0) if car_soc != '' else 0 }}"
+      lim_car: "{{ states(car_limit) | float(100) if car_limit != '' else 100 }}"
+      car_known: "{{ car_soc != '' and states(car_soc) | is_number }}"
+      connected: "{{ states(charger_run_mode) not in ['Available', 'Finishing', 'Stopping', 'Faulted', 'unknown', 'unavailable'] }}"
+      switch_on: "{{ is_state('input_boolean.ev_split_power', 'on') }}"
+      from_grid: "{{ states(grid_charging) == 'on' }}"
+      calc: >-
+        {%- set soc = states(home_battery_soc) | float(0) -%}
+        {%- set target = states(battery_target_entity) | float(battery_target) if battery_target_entity != '' else battery_target | float -%}
+        {%- set need = [target - soc, 0] | max / 100 * home_battery_kwh | float -%}
+        {%- set ends = [today_at(night_end), today_at(day_end), today_at(night_end) + timedelta(days=1)] | select('gt', now()) | list -%}
+        {%- set end = ends | min -%}
+        {%- set hours = [(end - now()).total_seconds() / 3600, 0.25] | max -%}
+        {%- set v = states(battery_voltage) | float(0) if battery_voltage != '' else 0 -%}
+        {%- set volts = v if v >= nominal_voltage | float / 2 else nominal_voltage | float -%}
+        {%- set amps = (need * 1000 * 1.15 / hours / volts) | round(0, 'ceil') | int -%}
+        {{ [[amps, min_current | int] | max, max_current | int] | min }}|{{ target | int }}|{{ soc | int }}|{{ need | round(1) }}|{{ end.strftime('%H:%M') }}
+  - variables:
+      active: "{{ switch_on and from_grid and connected and not (car_known and soc_car >= lim_car) }}"
+      wanted: "{{ calc.split('|')[0] | int if active else max_current | int }}"
+      current: "{{ states(battery_max_current) | float(0) }}"
+      reason: >-
+        {%- set v = calc.split('|') -%}
+        {%- if not switch_on -%}Off – battery charges at maximum ({{ max_current | int }} A)
+        {%- elif not from_grid -%}On, but the battery is not charging from the grid – {{ max_current | int }} A
+        {%- elif not connected -%}On, car not connected – {{ max_current | int }} A
+        {%- elif car_known and soc_car >= lim_car -%}On, car at its limit ({{ soc_car | int }} %) – {{ max_current | int }} A
+        {%- else -%}Split: battery {{ v[0] }} A – {{ v[3] }} kWh missing to {{ v[1] }} % by {{ v[4] }} (now {{ v[2] }} %), rest for the car
+        {%- endif -%}
+  - if:
+      - condition: template
+        value_template: "{{ states('input_text.ev_split_reason') != reason[:250] }}"
+    then:
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.ev_split_reason
+        data:
+          value: "{{ reason[:250] }}"
+  - if:
+      - condition: state
+        entity_id: input_boolean.ev_split_power
+        state: "on"
+      - condition: template
+        value_template: "{{ trigger.id == 'unplugged' or (car_known and soc_car >= lim_car) }}"
+    then:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.ev_split_power
+  - condition: state
+    entity_id: input_boolean.ev_charging_live
+    state: "on"
+  - condition: template
+    value_template: "{{ states(battery_max_current) not in ['unknown', 'unavailable'] }}"
+  - if:
+      - condition: template
+        value_template: "{{ (wanted | float - current) | abs >= 2 or (wanted | int == max_current | int and current != max_current | float) }}"
+    then:
+      - action: number.set_value
+        target:
+          entity_id: "{{ battery_max_current }}"
+        data:
+          value: "{{ wanted }}"
+
+mode: single
+max_exceeded: silent

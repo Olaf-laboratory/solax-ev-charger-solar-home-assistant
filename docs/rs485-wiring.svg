@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="440" viewBox="0 0 1180 440" font-family="DejaVu Sans, Arial">
+<rect width="1180" height="440" fill="#fff"/>
+<text x="590" y="38" text-anchor="middle" font-size="24" font-weight="bold">SolaX inverter ⇄ X3-HAC charger (RS485) + Home Assistant</text>
+<rect x="40" y="80" width="320" height="200" rx="12" fill="#e3f2fd" stroke="#37474f" stroke-width="2.5"/>
+<text x="200" y="112" text-anchor="middle" font-weight="bold" font-size="19">SolaX hybrid inverter</text>
+<text x="200" y="134" text-anchor="middle" font-size="13" fill="#555">COM port (RJ45)</text>
+<g font-size="16"><circle cx="360" cy="180" r="7" fill="#263238"/><text x="345" y="185" text-anchor="end">pin 4 – RS485</text>
+<circle cx="360" cy="220" r="7" fill="#263238"/><text x="345" y="225" text-anchor="end">pin 5 – RS485</text></g>
+<rect x="820" y="80" width="320" height="200" rx="12" fill="#e8f5e9" stroke="#37474f" stroke-width="2.5"/>
+<text x="980" y="112" text-anchor="middle" font-weight="bold" font-size="19">SolaX X3-HAC charger</text>
+<text x="980" y="134" text-anchor="middle" font-size="13" fill="#555">COM1 (RJ45)</text>
+<g font-size="16"><circle cx="820" cy="180" r="7" fill="#263238"/><text x="835" y="185">pin 4 – RS485</text>
+<circle cx="820" cy="220" r="7" fill="#263238"/><text x="835" y="225">pin 5 – RS485</text></g>
+<polyline points="360,180 820,180" fill="none" stroke="#1565c0" stroke-width="5"/>
+<polyline points="360,220 820,220" fill="none" stroke="#90caf9" stroke-width="5"/>
+<text x="590" y="170" text-anchor="middle" font-size="13" fill="#1565c0">blue pair, straight 4↔4, 5↔5</text>
+<rect x="40" y="300" width="320" height="50" rx="8" fill="#fff3e0" stroke="#37474f"/><text x="200" y="331" text-anchor="middle" font-size="14">inverter dongle (LAN/Wi-Fi) → HA</text>
+<rect x="820" y="300" width="320" height="50" rx="8" fill="#fff3e0" stroke="#37474f"/><text x="980" y="331" text-anchor="middle" font-size="14">charger LAN, Modbus TCP 502 → HA</text>
+<text x="30" y="385" font-size="15" fill="#2e7d32">Inverter display: Advanced → Modbus → Function Control = EV Charger, Baud 9600, EV Charger Address 70.</text>
+<text x="30" y="410" font-size="15" fill="#555">The charger then switches its meter setting to "External Meter" and gets grid power from the inverter.</text>
+</svg>

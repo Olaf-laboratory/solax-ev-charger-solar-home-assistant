@@ -1,0 +1,133 @@
+blueprint:
+  name: EV smart charging – problem alerts
+  description: >
+    Notifies only about problems and only in the daytime (no waking up at night):
+    charger fault (2 min), charger did not accept the mode HA wants (5 min, live mode only),
+    and a morning reminder when the car is plugged in, not charging and the cable is still locked.
+    Works with the "EV smart charging – SolaX charger" blueprint.
+    https://github.com/HonzaZerak/solax-ev-charger-solar-home-assistant
+  domain: automation
+  source_url: https://github.com/HonzaZerak/solax-ev-charger-solar-home-assistant/blob/main/blueprints/automation/zetorx/ev_charging_alerts.yaml
+  input:
+    notify_action:
+      name: Notify action
+      description: "e.g. notify.mobile_app_your_phone"
+      selector:
+        text:
+    charger_mode:
+      name: Charger use mode (select …_charger_use_mode)
+      selector:
+        entity:
+          domain: select
+    charger_run_mode:
+      name: Charger run mode (sensor …_run_mode)
+      selector:
+        entity:
+          domain: sensor
+    charger_fault_code:
+      name: Charger fault code (sensor …_fault_code, 0 = OK)
+      selector:
+        entity:
+          domain: sensor
+    charger_fault_text:
+      name: Charger fault description (optional)
+      default: ""
+      selector:
+        entity:
+          domain: sensor
+    charger_session_energy:
+      name: Charged in this session (sensor …_charge_added, kWh)
+      selector:
+        entity:
+          domain: sensor
+    cable_locked:
+      name: Car charging cable plugged/locked (binary_sensor, optional)
+      description: Leave empty to skip the cable reminder.
+      default: ""
+      selector:
+        entity:
+          domain: binary_sensor
+    car_charging_state:
+      name: Car charging state sensor (optional)
+      default: ""
+      selector:
+        entity:
+          domain: sensor
+    car_charging_value:
+      name: Car charging state value while charging
+      default: charging
+      selector:
+        text:
+    reminder_time:
+      name: Morning reminder time
+      default: "07:00:00"
+      selector:
+        time:
+    quiet_after:
+      name: No notifications after
+      default: "22:00:00"
+      selector:
+        time:
+
+variables:
+  notify_action: !input notify_action
+  charger_mode: !input charger_mode
+  charger_run_mode: !input charger_run_mode
+  charger_fault_code: !input charger_fault_code
+  charger_fault_text: !input charger_fault_text
+  charger_session_energy: !input charger_session_energy
+  cable_locked: !input cable_locked
+  car_charging_state: !input car_charging_state
+  car_charging_value: !input car_charging_value
+
+triggers:
+  - trigger: template
+    value_template: "{{ states(charger_fault_code) not in ['0', 'unknown', 'unavailable'] }}"
+    for:
+      minutes: 2
+    id: fault
+  - trigger: template
+    value_template: >-
+      {{ is_state('input_boolean.ev_charging_live', 'on')
+         and states('input_text.ev_charging_output') in ['Stop', 'Fast', 'Green']
+         and states(charger_mode) != states('input_text.ev_charging_output') }}
+    for:
+      minutes: 5
+    id: not_accepted
+  - trigger: time
+    at: !input reminder_time
+    id: morning
+
+conditions:
+  - condition: time
+    after: !input reminder_time
+    before: !input quiet_after
+
+actions:
+  - variables:
+      fault: "{{ states(charger_fault_code) not in ['0', 'unknown', 'unavailable'] }}"
+      not_accepted: >-
+        {{ is_state('input_boolean.ev_charging_live', 'on')
+           and states('input_text.ev_charging_output') in ['Stop', 'Fast', 'Green']
+           and states(charger_mode) != states('input_text.ev_charging_output') }}
+      cable: >-
+        {{ trigger.id == 'morning' and cable_locked != ''
+           and states(charger_run_mode) not in ['Available', 'unknown', 'unavailable']
+           and is_state(cable_locked, 'on')
+           and not (car_charging_state != '' and is_state(car_charging_state, car_charging_value))
+           and states(charger_session_energy) | float(0) > 0.5 }}
+  - condition: template
+    value_template: "{{ fault or not_accepted or cable }}"
+  - action: !input notify_action
+    data:
+      title: EV charger
+      message: >-
+        {%- if fault -%}Charger fault {{ states(charger_fault_code) }}{{ ': ' ~ states(charger_fault_text) if charger_fault_text != '' else '' }}
+        {%- elif not_accepted -%}The charger did not accept mode {{ states('input_text.ev_charging_output') }} (it has {{ states(charger_mode) }})
+        {%- else -%}The car is not charging and the cable is still plugged/locked. If it does not come out, unlock the car with the key.
+        {%- endif -%}
+      data:
+        tag: ev-charger-problem
+
+mode: single
+max_exceeded: silent

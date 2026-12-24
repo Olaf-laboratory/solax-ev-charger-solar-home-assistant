@@ -1,0 +1,265 @@
+blueprint:
+  name: EV smart charging – SolaX charger (solar surplus + off-peak)
+  description: >
+    The only automation that switches the SolaX EV charger mode (Stop / Fast / Green).
+    Modes: Manual, Solar only, Off-peak only, Solar + off-peak top-up, Now.
+    Targets: car limit, target %, target kWh. Solar charging starts only when the home battery
+    is above a threshold (home battery first, then the car).
+    With "EV charging – control by HA (live)" OFF it only writes what it would do
+    (input_text.ev_charging_output / ev_charging_reason) – a safe test mode.
+    Needs the helpers from packages/ev_charging.yaml.
+    https://github.com/HonzaZerak/solax-ev-charger-solar-home-assistant
+  domain: automation
+  source_url: https://github.com/HonzaZerak/solax-ev-charger-solar-home-assistant/blob/main/blueprints/automation/zetorx/ev_charging_control.yaml
+  input:
+    charger:
+      name: SolaX EV charger (solax_modbus, EV charger plugin)
+      input:
+        charger_mode:
+          name: Charger use mode
+          description: "select …_charger_use_mode (options Stop / Fast / ECO / Green)"
+          selector:
+            entity:
+              domain: select
+        charger_run_mode:
+          name: Charger run mode
+          description: "sensor …_run_mode (Available / Preparing / Charging / …)"
+          selector:
+            entity:
+              domain: sensor
+        charger_power:
+          name: Charger power
+          description: "sensor …_charge_power_total (W or kW, detected automatically)"
+          selector:
+            entity:
+              domain: sensor
+        charger_session_energy:
+          name: Charged in this session (kWh)
+          description: "sensor …_charge_added"
+          selector:
+            entity:
+              domain: sensor
+    home:
+      name: Inverter / house
+      input:
+        pv_power:
+          name: PV power (W)
+          selector:
+            entity:
+              domain: sensor
+        house_load:
+          name: House load (W, including the charger)
+          selector:
+            entity:
+              domain: sensor
+        home_battery_soc:
+          name: Home battery SoC (%)
+          selector:
+            entity:
+              domain: sensor
+        solar_start_w:
+          name: Solar – start at surplus (W)
+          default: 1500
+          selector:
+            number:
+              min: 0
+              max: 11000
+              step: 100
+              unit_of_measurement: W
+        solar_hold_w:
+          name: Solar – keep charging down to surplus (W)
+          description: Used only in the daytime off-peak window ("Solar + off-peak top-up").
+          default: 1200
+          selector:
+            number:
+              min: 0
+              max: 11000
+              step: 100
+              unit_of_measurement: W
+    tariff:
+      name: Off-peak tariff
+      input:
+        offpeak:
+          name: Off-peak tariff entity (on = off-peak)
+          description: binary_sensor / input_boolean / switch that is ON during the cheap tariff (e.g. from your HDO / ripple-control signal or a schedule helper).
+          selector:
+            entity:
+              domain:
+                - binary_sensor
+                - input_boolean
+                - switch
+                - schedule
+        night_until_hour:
+          name: Night off-peak ends before this hour
+          description: Off-peak before this hour = night window (always used), after it = daytime window (only with "also in daytime off-peak").
+          default: 9
+          selector:
+            number:
+              min: 0
+              max: 23
+              step: 1
+    car:
+      name: Car (optional)
+      input:
+        car_soc:
+          name: Car battery SoC (%)
+          description: Leave empty if your car has no integration – then use the kWh target.
+          default: ""
+          selector:
+            entity:
+              domain: sensor
+        car_limit:
+          name: Car charge limit (number entity)
+          description: Optional. "Target %" writes the target into the car; "Car limit" reads it.
+          default: ""
+          selector:
+            entity:
+              domain: number
+        car_charging_state:
+          name: Car charging state sensor
+          description: Optional. Lets the car finish by its own limit (some cars keep the cable locked when the charger stops them).
+          default: ""
+          selector:
+            entity:
+              domain: sensor
+        car_charging_value:
+          name: Car charging state value while charging
+          default: charging
+          selector:
+            text:
+
+variables:
+  charger_mode: !input charger_mode
+  charger_run_mode: !input charger_run_mode
+  charger_power: !input charger_power
+  charger_session_energy: !input charger_session_energy
+  pv_power: !input pv_power
+  house_load: !input house_load
+  home_battery_soc: !input home_battery_soc
+  solar_start_w: !input solar_start_w
+  solar_hold_w: !input solar_hold_w
+  offpeak: !input offpeak
+  night_until_hour: !input night_until_hour
+  car_soc: !input car_soc
+  car_limit: !input car_limit
+  car_charging_state: !input car_charging_state
+  car_charging_value: !input car_charging_value
+
+triggers:
+  - trigger: time_pattern
+    minutes: /1
+  - trigger: state
+    entity_id:
+      - input_select.ev_charging_mode
+      - input_select.ev_charging_target
+      - input_number.ev_target_soc
+      - input_number.ev_target_kwh
+      - input_boolean.ev_charging_live
+      - input_boolean.ev_daytime_offpeak
+  - trigger: state
+    entity_id: !input offpeak
+  - trigger: state
+    entity_id: !input charger_run_mode
+  - trigger: homeassistant
+    event: start
+
+actions:
+  - variables:
+      decision: >-
+        {%- set mode = states('input_select.ev_charging_mode') -%}
+        {%- set target_type = states('input_select.ev_charging_target') -%}
+        {%- set run = states(charger_run_mode) -%}
+        {%- set connected = run not in ['Available', 'Unavailable', 'Faulted', 'Update', 'Reserved', 'unknown', 'unavailable'] -%}
+        {%- set has_soc = car_soc != '' and states(car_soc) | is_number -%}
+        {%- set soc_car = states(car_soc) | float(0) if has_soc else 0 -%}
+        {%- set car_lim = states(car_limit) | float(100) if car_limit != '' and states(car_limit) | is_number else 100 -%}
+        {%- set target_pct = car_lim if target_type == 'Car limit' else states('input_number.ev_target_soc') | float(80) -%}
+        {%- set kwh = states(charger_session_energy) | float(0) -%}
+        {%- set target_kwh = states('input_number.ev_target_kwh') | float(20) -%}
+        {%- set op = states(offpeak) == 'on' -%}
+        {%- set op_night = op and now().hour < night_until_hour | int -%}
+        {%- set op_day = op and now().hour >= night_until_hour | int and is_state('input_boolean.ev_daytime_offpeak', 'on') -%}
+        {%- set soc_home = states(home_battery_soc) | float(0) -%}
+        {%- set start_at = states('input_number.ev_solar_start_home_battery') | float(90) -%}
+        {%- set pause_at = states('input_number.ev_solar_pause_home_battery') | float(80) -%}
+        {%- set green_running = is_state('input_text.ev_charging_output', 'Green') -%}
+        {%- set sun_up = is_state('sun.sun', 'above_horizon') -%}
+        {%- set p = states(charger_power) | float(0) -%}
+        {%- set ev_w = p * 1000 if state_attr(charger_power, 'unit_of_measurement') == 'kW' else p -%}
+        {%- set surplus = states(pv_power) | float(0) - (states(house_load) | float(0) - ev_w) -%}
+        {%- set car_finishing = has_soc and car_charging_state != '' and is_state(car_charging_state, car_charging_value)
+              and soc_car >= target_pct and soc_car < target_pct + 2 and car_lim | int == target_pct | int
+              and states(charger_mode) in ['Fast', 'Green'] -%}
+        {%- if mode == 'Manual' -%}Manual|Manual – HA does not control the charger
+        {%- elif not connected -%}Stop|Car not connected
+        {%- elif target_type == 'Target kWh' and kwh >= target_kwh -%}Stop|Target {{ target_kwh | round(0) | int }} kWh reached
+        {%- elif target_type != 'Target kWh' and car_finishing -%}{{ states(charger_mode) }}|Target {{ target_pct | int }} % – the car finishes by its own limit (then unlocks the cable)
+        {%- elif target_type != 'Target kWh' and has_soc and soc_car >= target_pct -%}Stop|Target {{ target_pct | int }} % reached (car {{ soc_car | int }} %)
+        {%- elif mode == 'Now (full power)' -%}Fast|Now – full power
+        {%- elif op_night and mode in ['Off-peak only', 'Solar + off-peak top-up'] -%}Fast|Night off-peak – charging to target
+        {%- elif op_day and mode in ['Off-peak only', 'Solar + off-peak top-up'] -%}
+          {%- if mode == 'Solar + off-peak top-up' and ((soc_home >= start_at and surplus >= solar_start_w | float)
+                or (green_running and soc_home >= pause_at and surplus >= solar_hold_w | float)) -%}Green|Daytime off-peak, but the sun shines – solar surplus {{ (surplus / 1000) | round(1) }} kW (home battery {{ soc_home | int }} %)
+          {%- else -%}Fast|Daytime off-peak – charging to target
+          {%- endif -%}
+        {%- elif mode in ['Solar only', 'Solar + off-peak top-up'] and sun_up -%}
+          {%- if soc_home >= start_at or (green_running and soc_home >= pause_at) -%}Green|Solar surplus (home battery {{ soc_home | int }} %)
+          {%- elif green_running -%}Stop|Solar – paused, home battery below {{ pause_at | int }} %
+          {%- else -%}Stop|Solar from home battery {{ start_at | int }} % (now {{ soc_home | int }} %){{ ' · rest in off-peak' if mode == 'Solar + off-peak top-up' else '' }}
+          {%- endif -%}
+        {%- elif mode == 'Solar only' -%}Stop|Waiting for the sun
+        {%- else -%}Stop|Waiting for off-peak
+        {%- endif -%}
+  - variables:
+      output: "{{ decision.split('|')[0] }}"
+      reason: "{{ decision.split('|', 1)[1][:250] }}"
+      write_limit: >-
+        {{ car_limit != '' and states('input_select.ev_charging_target') == 'Target %'
+           and states(car_limit) | is_number
+           and states(car_limit) | int(0) != states('input_number.ev_target_soc') | int(80) }}
+  - if:
+      - condition: template
+        value_template: "{{ states('input_text.ev_charging_reason') != reason }}"
+    then:
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.ev_charging_reason
+        data:
+          value: "{{ reason }}"
+  - if:
+      - condition: template
+        value_template: "{{ states('input_text.ev_charging_output') != output }}"
+    then:
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.ev_charging_output
+        data:
+          value: "{{ output }}"
+  - condition: state
+    entity_id: input_boolean.ev_charging_live
+    state: "on"
+  - condition: template
+    value_template: "{{ output != 'Manual' }}"
+  - if:
+      - condition: template
+        value_template: "{{ write_limit }}"
+    then:
+      - action: number.set_value
+        target:
+          entity_id: "{{ car_limit }}"
+        data:
+          value: "{{ states('input_number.ev_target_soc') | int(80) }}"
+        continue_on_error: true
+  - if:
+      - condition: template
+        value_template: "{{ states(charger_mode) not in ['unknown', 'unavailable'] and states(charger_mode) != output }}"
+    then:
+      - action: select.select_option
+        target:
+          entity_id: "{{ charger_mode }}"
+        data:
+          option: "{{ output }}"
+        continue_on_error: true
+
+mode: single
+max_exceeded: silent

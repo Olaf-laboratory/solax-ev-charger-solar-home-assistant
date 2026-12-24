@@ -1,0 +1,79 @@
+# EV smart charging – helpers (Home Assistant package)
+# https://github.com/HonzaZerak/solax-ev-charger-solar-home-assistant
+#
+# Put this file into /config/packages/ and make sure configuration.yaml contains:
+#   homeassistant:
+#     packages: !include_dir_named packages
+# The blueprints use these helper entity IDs – do not rename them.
+
+input_select:
+  ev_charging_mode:
+    name: EV charging mode
+    icon: mdi:ev-station
+    options:
+      - Manual
+      - Solar only
+      - Off-peak only
+      - Solar + off-peak top-up
+      - Now (full power)
+    initial: Solar + off-peak top-up
+  ev_charging_target:
+    name: EV charging target
+    icon: mdi:target
+    options:
+      - Car limit
+      - Target %
+      - Target kWh
+    initial: Car limit
+
+input_number:
+  ev_target_soc:
+    name: EV target %
+    min: 20
+    max: 100
+    step: 5
+    unit_of_measurement: "%"
+    icon: mdi:battery-charging-80
+  ev_target_kwh:
+    name: EV target kWh
+    min: 1
+    max: 100
+    step: 1
+    unit_of_measurement: kWh
+    icon: mdi:lightning-bolt
+  ev_solar_start_home_battery:
+    name: EV solar – start from home battery
+    min: 0
+    max: 100
+    step: 5
+    unit_of_measurement: "%"
+    icon: mdi:home-battery
+  ev_solar_pause_home_battery:
+    name: EV solar – pause below home battery
+    min: 0
+    max: 100
+    step: 5
+    unit_of_measurement: "%"
+    icon: mdi:home-battery-outline
+
+input_boolean:
+  ev_charging_live:
+    name: EV charging – control by HA (live)
+    icon: mdi:robot
+  ev_daytime_offpeak:
+    name: EV charging – also in daytime off-peak
+    icon: mdi:weather-sunny-alert
+  ev_split_power:
+    name: Split power home battery + EV
+    icon: mdi:call-split
+
+input_text:
+  ev_charging_output:
+    name: EV charging – output
+    max: 20
+  ev_charging_reason:
+    name: EV charging – reason
+    max: 255
+  ev_split_reason:
+    name: EV split power – reason
+    max: 255

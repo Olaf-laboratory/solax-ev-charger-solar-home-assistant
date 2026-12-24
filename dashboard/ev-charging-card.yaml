@@ -1,0 +1,34 @@
+# Dashboard card – replace "charger_…" with your solax_modbus EV charger entities
+type: vertical-stack
+cards:
+  - type: tile
+    entity: input_select.ev_charging_mode
+    name: Charging mode
+    features:
+      - type: select-options
+  - type: entities
+    title: EV charging
+    entities:
+      - entity: input_text.ev_charging_output
+        name: Charger mode wanted
+      - entity: input_text.ev_charging_reason
+        name: Why
+      - entity: select.charger_charger_use_mode
+        name: Charger mode now
+      - entity: sensor.charger_charge_power_total
+        name: Charging power
+      - entity: sensor.charger_charge_added
+        name: Charged this session
+      - type: divider
+      - entity: input_select.ev_charging_target
+        name: Target
+      - entity: input_number.ev_target_soc
+      - entity: input_number.ev_target_kwh
+      - entity: input_number.ev_solar_start_home_battery
+      - entity: input_number.ev_solar_pause_home_battery
+      - entity: input_boolean.ev_daytime_offpeak
+      - type: divider
+      - entity: input_boolean.ev_split_power
+      - entity: input_text.ev_split_reason
+        name: Split power – why
+      - entity: input_boolean.ev_charging_live
