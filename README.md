@@ -27,6 +27,17 @@ Running at my home since November 2026 (Škoda Enyaq, SolaX X3-HAC-11P, SolaX hy
   never at night
 * Each automation is the **only writer** of its entity (charger mode / battery current) – no fighting automations
 
+
+## What it looks like
+![Dashboard card – illustration](docs/ha-card.png)
+*Illustration of the included dashboard card with example values: one tap to override the charger mode, plus the
+chosen mode, output and the human-readable reason why.*
+
+![Real night off-peak charge](docs/ha-night-charge.png)
+*Real data from my installation, 23 December, controlled by my own automation – the one these blueprints were
+ported from (same decision logic, verified on 16 scenarios; the blueprints themselves are not tested in a live run yet).
+At off-peak start the charger went to **Fast**, the car charged 72 → 80 % and went back to **Stop** at the car
+limit. The home battery was charging from the grid at the same time and the charger power dropped to ~7 kW.*
 ## Requirements
 * SolaX **X3-HAC** (G2) charger in Home Assistant via **[solax_modbus](https://github.com/wills106/homeassistant-solax-modbus)**
   (plugin *solax_ev_charger*, Modbus TCP, port 502) – entities `select …_charger_use_mode`, `sensor …_run_mode`,
