@@ -10,7 +10,7 @@ blueprint:
     Needs the helpers from packages/ev_charging.yaml.
     https://github.com/HonzaZerak/solax-ev-charger-solar-home-assistant
   domain: automation
-  source_url: https://github.com/HonzaZerak/solax-ev-charger-solar-home-assistant/blob/main/blueprints/automation/zetorx/ev_charging_control.yaml
+  source_url: https://github.com/HonzaZerak/solax-ev-charger-solar-home-assistant/blob/main/blueprints/automation/olaf/ev_charging_control.yaml
   input:
     charger:
       name: SolaX EV charger (solax_modbus, EV charger plugin)

@@ -7,7 +7,7 @@ blueprint:
     Works with the "EV smart charging – SolaX charger" blueprint.
     https://github.com/HonzaZerak/solax-ev-charger-solar-home-assistant
   domain: automation
-  source_url: https://github.com/HonzaZerak/solax-ev-charger-solar-home-assistant/blob/main/blueprints/automation/zetorx/ev_charging_alerts.yaml
+  source_url: https://github.com/HonzaZerak/solax-ev-charger-solar-home-assistant/blob/main/blueprints/automation/olaf/ev_charging_alerts.yaml
   input:
     notify_action:
       name: Notify action

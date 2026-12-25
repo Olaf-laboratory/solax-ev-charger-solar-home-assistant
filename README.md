@@ -71,9 +71,9 @@ limit. The home battery was charging from the grid at the same time and the char
 
    | Blueprint | Import |
    |---|---|
-   | Smart charging (main) | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://raw.githubusercontent.com/HonzaZerak/solax-ev-charger-solar-home-assistant/main/blueprints/automation/zetorx/ev_charging_control.yaml) |
-   | Problem alerts | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://raw.githubusercontent.com/HonzaZerak/solax-ev-charger-solar-home-assistant/main/blueprints/automation/zetorx/ev_charging_alerts.yaml) |
-   | Split power battery + EV (optional) | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://raw.githubusercontent.com/HonzaZerak/solax-ev-charger-solar-home-assistant/main/blueprints/automation/zetorx/ev_battery_power_split.yaml) |
+   | Smart charging (main) | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://raw.githubusercontent.com/HonzaZerak/solax-ev-charger-solar-home-assistant/main/blueprints/automation/olaf/ev_charging_control.yaml) |
+   | Problem alerts | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://raw.githubusercontent.com/HonzaZerak/solax-ev-charger-solar-home-assistant/main/blueprints/automation/olaf/ev_charging_alerts.yaml) |
+   | Split power battery + EV (optional) | [![Import](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://raw.githubusercontent.com/HonzaZerak/solax-ev-charger-solar-home-assistant/main/blueprints/automation/olaf/ev_battery_power_split.yaml) |
 
 3. Create an automation from each blueprint and pick your entities.
 4. Add the [dashboard card](dashboard/ev-charging-card.yaml) (replace `charger_…` with your entity names).
@@ -126,7 +126,7 @@ In **Green** the charger itself follows the surplus measured by the inverter (it
 * Automations can start charging at times you do not expect – test in test mode first. **At your own risk.**
 * Not affiliated with SolaX Power. "SolaX" is a trademark of its owner, used only to describe compatibility.
 
-## More projects by ZetorX
+## More projects by OLAF
 
 * [bosch-oven-dbus-esphome](https://github.com/HonzaZerak/bosch-oven-dbus-esphome) – Bosch Serie 8 oven without Home Connect – BSH D-Bus 2 decoded
 * [samsung-washer-ww90ta-esphome](https://github.com/HonzaZerak/samsung-washer-ww90ta-esphome) – Samsung WW90TA washer – panel line sniffer
@@ -139,10 +139,11 @@ In **Green** the charger itself follows the surplus measured by the inverter (it
 * [wattrouter-eco-usb-reader](https://github.com/HonzaZerak/wattrouter-eco-usb-reader) – WATTrouter ECO – USB read-only reader
 * [electricity-meter-dlms-esphome](https://github.com/HonzaZerak/electricity-meter-dlms-esphome) – Smart electricity meter EG.D (DLMS RS485, RJ-12)
 * [tapo-c200-unbrick-uart-recovery](https://github.com/HonzaZerak/tapo-c200-unbrick-uart-recovery) – Tapo C200 v1 unbrick – UART console + hidden Ethernet recovery
+* [home-assistant-voice-pe-custom-wake-word](https://github.com/HonzaZerak/home-assistant-voice-pe-custom-wake-word) – Voice PE – train your own wake word (Home Assistant add-on)
 
 ## Author
 
-**ZetorX** – ☕ [ko-fi.com/honza26255](https://ko-fi.com/honza26255)
+**OLAF** – ☕ [ko-fi.com/honza26255](https://ko-fi.com/honza26255)
 
 ## License
 
