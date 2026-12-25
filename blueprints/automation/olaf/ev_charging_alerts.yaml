@@ -5,9 +5,9 @@ blueprint:
     charger fault (2 min), charger did not accept the mode HA wants (5 min, live mode only),
     and a morning reminder when the car is plugged in, not charging and the cable is still locked.
     Works with the "EV smart charging – SolaX charger" blueprint.
-    https://github.com/HonzaZerak/solax-ev-charger-solar-home-assistant
+    https://github.com/Olaf-laboratory/solax-ev-charger-solar-home-assistant
   domain: automation
-  source_url: https://github.com/HonzaZerak/solax-ev-charger-solar-home-assistant/blob/main/blueprints/automation/olaf/ev_charging_alerts.yaml
+  source_url: https://github.com/Olaf-laboratory/solax-ev-charger-solar-home-assistant/blob/main/blueprints/automation/olaf/ev_charging_alerts.yaml
   input:
     notify_action:
       name: Notify action

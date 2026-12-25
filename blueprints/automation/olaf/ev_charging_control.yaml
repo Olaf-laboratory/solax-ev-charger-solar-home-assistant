@@ -8,9 +8,9 @@ blueprint:
     With "EV charging – control by HA (live)" OFF it only writes what it would do
     (input_text.ev_charging_output / ev_charging_reason) – a safe test mode.
     Needs the helpers from packages/ev_charging.yaml.
-    https://github.com/HonzaZerak/solax-ev-charger-solar-home-assistant
+    https://github.com/Olaf-laboratory/solax-ev-charger-solar-home-assistant
   domain: automation
-  source_url: https://github.com/HonzaZerak/solax-ev-charger-solar-home-assistant/blob/main/blueprints/automation/olaf/ev_charging_control.yaml
+  source_url: https://github.com/Olaf-laboratory/solax-ev-charger-solar-home-assistant/blob/main/blueprints/automation/olaf/ev_charging_control.yaml
   input:
     charger:
       name: SolaX EV charger (solax_modbus, EV charger plugin)

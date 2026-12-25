@@ -1,5 +1,5 @@
 # EV smart charging – helpers (Home Assistant package)
-# https://github.com/HonzaZerak/solax-ev-charger-solar-home-assistant
+# https://github.com/Olaf-laboratory/solax-ev-charger-solar-home-assistant
 #
 # Put this file into /config/packages/ and make sure configuration.yaml contains:
 #   homeassistant:

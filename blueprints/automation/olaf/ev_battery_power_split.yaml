@@ -9,9 +9,9 @@ blueprint:
     The only automation that writes the inverter "battery charge max current".
     The switch turns itself off when the car is unplugged (2 min) or reaches its limit.
     With "EV charging – control by HA (live)" OFF it only writes input_text.ev_split_reason.
-    https://github.com/HonzaZerak/solax-ev-charger-solar-home-assistant
+    https://github.com/Olaf-laboratory/solax-ev-charger-solar-home-assistant
   domain: automation
-  source_url: https://github.com/HonzaZerak/solax-ev-charger-solar-home-assistant/blob/main/blueprints/automation/olaf/ev_battery_power_split.yaml
+  source_url: https://github.com/Olaf-laboratory/solax-ev-charger-solar-home-assistant/blob/main/blueprints/automation/olaf/ev_battery_power_split.yaml
   input:
     battery_max_current:
       name: Inverter battery charge max current (number)
